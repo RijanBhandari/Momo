@@ -12,7 +12,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    fetch('http://localhost:4000/api/auth/registration-status')
+    fetch('/api/auth/registration-status')
       .then((res) => res.json())
       .then((data) => setRegistrationEnabled(data.enabled === true))
       .catch(() => setRegistrationEnabled(false))
@@ -23,7 +23,7 @@ export default function App() {
   useEffect(() => {
     if (!token) return;
 
-    fetch('http://localhost:4000/api/auth/me', {
+    fetch('/api/auth/me', {
       headers: {
         Authorization: `Bearer ${token}`,
       },

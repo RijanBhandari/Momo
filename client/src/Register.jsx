@@ -12,7 +12,7 @@ export default function Register({ onLoginSuccess }) {
     setLoading(true);
 
     try {
-      const registerResponse = await fetch('http://localhost:4000/api/auth/register', {
+      const registerResponse = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
@@ -22,7 +22,7 @@ export default function Register({ onLoginSuccess }) {
         throw new Error(registerData.error || 'Registration failed.');
       }
 
-      const loginResponse = await fetch('http://localhost:4000/api/auth/login', {
+      const loginResponse = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
