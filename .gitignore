@@ -27,3 +27,6 @@ Thumbs.db
 # Local runtime files
 *.pid
 *.pid.lock
+
+# Local Docker overrides
+docker-compose.override.yml
