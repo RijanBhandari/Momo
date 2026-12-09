@@ -5,7 +5,7 @@ import EntryList from './components/EntryList'
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem('token'));
-  const [userInfo, setUserInfo] = useState(null);
+  const [, setUserInfo] = useState(null);
   const [error, setError] = useState('');
   const [registrationEnabled, setRegistrationEnabled] = useState(false);
   const [registrationStatusLoaded, setRegistrationStatusLoaded] = useState(false);
@@ -18,6 +18,12 @@ export default function App() {
       .catch(() => setRegistrationEnabled(false))
       .finally(() => setRegistrationStatusLoaded(true));
   }, []);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('token');
+    setToken(null);
+    setUserInfo(null);
+  };
 
   // Automatically test token against protected endpoint when token exists
   useEffect(() => {
@@ -38,12 +44,6 @@ export default function App() {
         handleLogout();
       });
   }, [token]);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('token');
-    setToken(null);
-    setUserInfo(null);
-  };
 
   if (!token) {
     const onLoginSuccess = (newToken) => setToken(newToken);
