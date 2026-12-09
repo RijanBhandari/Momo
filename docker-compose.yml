@@ -1,5 +1,6 @@
 services:
   app:
+    image: ghcr.io/rijanbhandari/momo:latest
     build: .
     restart: unless-stopped
     ports:
@@ -8,6 +9,7 @@ services:
     environment:
       MONGO_URI: mongodb://mongo:27017/momo_journal
     depends_on: [mongo]
+  
 
   mongo:
     image: mongo:7
@@ -18,3 +20,14 @@ services:
 
 volumes:
   momo-mongo:
+
+deploy:
+  needs: publish
+  runs-on: self-hosted
+  environment: production
+  setps:
+    - run: |
+        cd /home/rijan/projects/Momo
+        docker compose pull
+        docker compose up -d
+        docker image prune -f
