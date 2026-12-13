@@ -43,7 +43,7 @@ function decryptField(encryptedObj, key) {
     const ivBuffer = Buffer.from(iv, 'hex');
     const authTagBuffer = Buffer.from(authTag, 'hex');
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, ivBuffer);
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, ivBuffer, { authTagLength: 16 });
     decipher.setAuthTag(authTagBuffer);
 
     let plaintext = decipher.update(ciphertext, 'hex', 'utf8');

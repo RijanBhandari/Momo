@@ -16,7 +16,7 @@ setInterval(() => {
             sessions.delete(sessionId);
         }
     }
-}, 10*60*1000);
+}, 10*60*1000).unref;
 
 module.exports = {
     set(sessionId, key) {
@@ -30,7 +30,7 @@ module.exports = {
         if (!session) return null;
 
         if (Date.now() > session.expiresAt) {
-            session.delete(sessionId);
+            sessions.delete(sessionId);
             return null;
         }
         return session.encryptionKey;
