@@ -16,7 +16,7 @@ setInterval(() => {
             sessions.delete(sessionId);
         }
     }
-}, 10*60*1000).unref;
+}, 10*60*1000).unref();
 
 module.exports = {
     set(sessionId, key) {

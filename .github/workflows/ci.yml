@@ -1,63 +1,93 @@
 name: CI/CD
 
 on:
-    push:
-        branches: [main]
-    pull_request:
-        branches: [main]
-    workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
-    server:
-        runs-on: ubuntu-latest
-        defaults:
-            run:
-                working-directory: server
-        steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: 22
-                  cache: npm
-                  cache-dependency-path: server/package-lock.json
-            - run: npm ci
-            - run: npm test --if-present
+  server:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_MONGO_URI: mongodb://localhost:27017/momo_test
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
 
-    client:
-        runs-on: ubuntu-latest
-        defaults:
-            run:
-                working-directory: client
-        steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-node@v6
-              with:
-                node-version: 22
-                cache: npm
-                cache-dependency-path: client/package-lock.json
-            - run: npm ci
-            - run: npm run lint --if-present
-            - run: npm run build
-    publish:
-        needs: [server, client]
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            packages: write
-        steps:
-            - uses: actions/checkout@v6
-            - uses: docker/login-action@v3
-              with:
-                registry: ghcr.io
-                username: ${{ github.actor }}
-                password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: docker/build-push-action@v7
-              with:
-                context: .
-                push: true
-                tags: |
-                    ghcr.io/rijanbhandari/momo:latest
-                    ghcr.io/rijanbhandari/momo:${{ github.sha }}
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm run build
 
+  publish:
+    needs: [server, client]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/rijanbhandari/momo:latest
+            ghcr.io/rijanbhandari/momo:${{ github.sha }}
 
+  deploy:
+    needs: publish
+    runs-on: self-hosted
+    env:
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+    steps:
+      - run: |
+          cd "${DEPLOY_DIR:?DEPLOY_DIR variable is not set}"
+          git pull --ff-only
+          docker compose pull
+          docker compose up -d
+          for i in $(seq 1 15); do
+            curl -fsS http://127.0.0.1:3100/health >/dev/null && echo "healthy" && exit 0
+            sleep 2
+          done
+          echo "App did not come up"
+          docker compose logs --tail=50 app
+          exit 1

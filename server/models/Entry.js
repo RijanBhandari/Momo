@@ -1,41 +1,46 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 // Resuable schema for encrypted field
 const encryptedFieldSchema = new mongoose.Schema(
-    {
-        ciphertext: { type: String, required: true },
-        iv: { type: String, required: true},
-        authTag: { type: String, required: true }
+  {
+    ciphertext: {
+      type: String,
+      required: function () {
+        return typeof this.ciphertext !== "string";
+      },
     },
-    { _id: false } // So that mongoose doesn't generate id for sub documnets
+    iv: { type: String, required: true },
+    authTag: { type: String, required: true },
+  },
+  { _id: false }, // So that mongoose doesn't generate id for sub documnets
 );
 
 const entrySchema = new mongoose.Schema(
-    {
-        userId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'User',
-            required: true,
-            index: true
-        },
-        date: {
-            type: Date,
-            default: Date.now
-        },
-        title: {
-            type: encryptedFieldSchema
-        },
-        excerpt: {
-            type: encryptedFieldSchema
-        },
-        body: {
-            type: encryptedFieldSchema,
-            required: true
-        }
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
     },
-    {
-        timestamps: true
-    }
+    date: {
+      type: Date,
+      default: Date.now,
+    },
+    title: {
+      type: encryptedFieldSchema,
+    },
+    excerpt: {
+      type: encryptedFieldSchema,
+    },
+    body: {
+      type: encryptedFieldSchema,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  },
 );
 
-module.exports = mongoose.model('Entry', entrySchema);
+module.exports = mongoose.model("Entry", entrySchema);
